@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "TaskCost Split",
+    "slug": "taskcost-split",
+    "scheme": "taskcost-split",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.rafaelsousa.taskcostsplit",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B0B0E"
+      },
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "ios": {
+      "bundleIdentifier": "com.rafaelsousa.taskcostsplit",
+      "supportsTablet": false
+    },
+    "web": { "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-font",
+      "expo-status-bar",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B0B0E",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 260,
+          "dark": {
+            "backgroundColor": "#0B0B0E",
+            "image": "./assets/splash-icon.png",
+            "imageWidth": 260
+          }
+        }
+      ],
+      "./plugins/with-cmake-version.js"
+    ]
+  }
+}
