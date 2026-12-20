@@ -1,20 +1,20 @@
-import { useCallback, useMemo, useState } from "react";
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useFocusEffect } from "@react-navigation/native";
 
 import { ActivityFormSheet } from "@/components/ActivityFormSheet";
 import { Icon, type IconName } from "@/components/Icon";
 import { ScreenHeader } from "@/components/ScreenHeader";
-import { Button, EmptyState, ErrorBanner, LoadingState } from "@/components/ui";
+import {
+  AppRefreshControl,
+  Button,
+  EmptyState,
+  ErrorBanner,
+  LoadingState,
+} from "@/components/ui";
 import { useApp } from "@/context/app.context";
+import { useFocusRefresh, usePullRefresh } from "@/hooks/useRefresh";
 import { theme } from "@/theme";
 import { formatCurrency, plural, splitAmount } from "@/utils/format";
 
@@ -68,13 +68,9 @@ export function Summary() {
   } = useApp();
   const insets = useSafeAreaInsets();
   const [creating, setCreating] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
+  const { refreshing, onRefresh } = usePullRefresh(refresh);
 
-  useFocusEffect(
-    useCallback(() => {
-      refresh().catch(() => undefined);
-    }, [refresh]),
-  );
+  useFocusRefresh(refresh);
 
   // "Minhas contas" vem das estatisticas do servidor
   // (GET /users/me/statistics); se elas nao vierem, deriva das despesas
@@ -165,17 +161,7 @@ export function Summary() {
         <ScrollView
           contentContainerStyle={styles.content}
           refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
-                refresh()
-                  .catch(() => undefined)
-                  .finally(() => setRefreshing(false));
-              }}
-              tintColor={theme.colors.greenLight}
-              colors={[theme.colors.greenBase]}
-            />
+            <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
         >
           <Text style={styles.sectionTitle}>Minhas contas</Text>

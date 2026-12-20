@@ -1,35 +1,26 @@
-import { useCallback, useMemo, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useFocusEffect } from "@react-navigation/native";
-
 import { ScreenHeader } from "@/components/ScreenHeader";
-import { Avatar, EmptyState, ErrorBanner, LoadingState } from "@/components/ui";
+import { Avatar, EmptyState, RefreshableList, sharedStyles } from "@/components/ui";
 import { useApp } from "@/context/app.context";
+import { useFocusRefresh } from "@/hooks/useRefresh";
 import { theme } from "@/theme";
 import { plural } from "@/utils/format";
 
 export function Participants() {
   const { user, activities, expenses, loading, loadError, refresh } = useApp();
   const insets = useSafeAreaInsets();
-  const [refreshing, setRefreshing] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      refresh().catch(() => undefined);
-    }, [refresh]),
-  );
+  useFocusRefresh(refresh);
 
   // Pessoas das suas atividades (participantes da atividade ou de alguma
   // despesa dela), com em quantas atividades cada uma esta.
   const rows = useMemo(() => {
     const byId = new Map<
       string,
-      {
-        participant: { id: string; name: string; email: string };
-        activityIds: Set<string>;
-      }
+      { participant: { id: string; name: string; email: string }; activityIds: Set<string> }
     >();
     for (const activity of activities) {
       for (const participant of activity.participants) {
@@ -66,43 +57,24 @@ export function Participants() {
   }, [activities, expenses]);
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
+    <View style={[sharedStyles.screenWithGap, { paddingTop: insets.top + 16 }]}>
       <ScreenHeader
         title="Participantes"
         subtitle="Pessoas com quem você já dividiu tarefas"
       />
-      {loadError ? (
-        <ErrorBanner
-          message={loadError}
-          onRetry={() => void refresh().catch(() => undefined)}
-        />
-      ) : null}
-      <FlatList
+      <RefreshableList
         data={rows}
         keyExtractor={(item) => item.participant.id}
-        contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              refresh()
-                .catch(() => undefined)
-                .finally(() => setRefreshing(false));
-            }}
-            tintColor={theme.colors.greenLight}
-            colors={[theme.colors.greenBase]}
+        contentContainerStyle={sharedStyles.list}
+        loadError={loadError}
+        refresh={refresh}
+        loading={loading}
+        loadingMessage="Carregando participantes..."
+        empty={
+          <EmptyState
+            icon="users"
+            message={"Você ainda não adicionou\nparticipantes em atividades"}
           />
-        }
-        ListEmptyComponent={
-          loading ? (
-            <LoadingState message="Carregando participantes..." />
-          ) : (
-            <EmptyState
-              icon="users"
-              message={"Você ainda não adicionou\nparticipantes em atividades"}
-            />
-          )
         }
         renderItem={({ item }) => (
           <View style={styles.card}>
@@ -124,13 +96,6 @@ export function Participants() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.colors.gray800, gap: 16 },
-  list: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    gap: 8,
-  },
   // Card do layout: fundo gray-800, borda gray-600, raio 10, padding 13.
   card: {
     flexDirection: "row",

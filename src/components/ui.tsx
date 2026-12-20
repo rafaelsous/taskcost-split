@@ -1,15 +1,21 @@
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import {
   ActivityIndicator,
+  FlatList,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   TextInput,
   View,
+  type ListRenderItem,
+  type StyleProp,
   type TextInputProps,
+  type ViewStyle,
 } from "react-native";
 
 import { Icon, type IconName } from "@/components/Icon";
+import { usePullRefresh } from "@/hooks/useRefresh";
 import { theme } from "@/theme";
 import type { ExpenseStatus } from "@/@types";
 import { initials } from "@/utils/format";
@@ -106,9 +112,7 @@ type InputProps = TextInputProps & { icon?: IconName; prefix?: string };
 export function Input({ icon, prefix, style, ...rest }: Readonly<InputProps>) {
   return (
     <View style={styles.inputBox}>
-      {icon ? (
-        <Icon name={icon} size={20} color={theme.colors.gray200} />
-      ) : null}
+      {icon ? <Icon name={icon} size={20} color={theme.colors.gray200} /> : null}
       {prefix ? <Text style={styles.inputPrefix}>{prefix}</Text> : null}
       <TextInput
         placeholderTextColor={theme.colors.textMuted}
@@ -209,7 +213,12 @@ export function StatusSwitch({
         pressed && styles.pressed,
       ]}
     >
-      <View style={[styles.statusOption, !paid && styles.statusOptionPending]}>
+      <View
+        style={[
+          styles.statusOption,
+          !paid && styles.statusOptionPending,
+        ]}
+      >
         <Text
           style={[
             styles.badgeText,
@@ -286,6 +295,166 @@ export function ErrorBanner({
     </View>
   );
 }
+
+/**
+ * Botao flutuante do layout: verde com borda verde-claro, icone + de 24,
+ * rotulo Inter SemiBold 16, padding 16/12, ancorado embaixo a direita.
+ */
+export function Fab({
+  label,
+  accessibilityLabel,
+  onPress,
+}: Readonly<{ label: string; accessibilityLabel: string; onPress: () => void }>) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
+    >
+      <Icon name="plus" size={24} color={theme.colors.gray800} />
+      <Text style={styles.fabLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Pull-to-refresh nas cores do layout (verde-claro/verde-base). */
+export function AppRefreshControl({
+  refreshing,
+  onRefresh,
+}: Readonly<{ refreshing: boolean; onRefresh: () => void }>) {
+  return (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      tintColor={theme.colors.greenLight}
+      colors={[theme.colors.greenBase]}
+    />
+  );
+}
+
+type RefreshableListProps<T> = {
+  data: readonly T[];
+  keyExtractor: (item: T) => string;
+  renderItem: ListRenderItem<T>;
+  extraData?: unknown;
+  contentContainerStyle?: StyleProp<ViewStyle>;
+  loadError: string | null;
+  /** Recarga do pull-to-refresh; o "Tentar de novo" usa a mesma, salvo onRetry. */
+  refresh: () => Promise<unknown>;
+  onRetry?: () => void;
+  loading: boolean;
+  loadingMessage: string;
+  empty: ReactElement;
+};
+
+/**
+ * Lista das telas principais: banner de erro com "Tentar de novo",
+ * pull-to-refresh e estado vazio (carregando ou vazio de verdade).
+ */
+export function RefreshableList<T>(props: Readonly<RefreshableListProps<T>>) {
+  const { loadError, loading, loadingMessage, empty } = props;
+  const { refreshing, onRefresh } = usePullRefresh(props.refresh);
+  const onRetry =
+    props.onRetry ?? (() => void props.refresh().catch(() => undefined));
+  return (
+    <>
+      {loadError ? <ErrorBanner message={loadError} onRetry={onRetry} /> : null}
+      <FlatList
+        data={props.data}
+        extraData={props.extraData}
+        keyExtractor={props.keyExtractor}
+        contentContainerStyle={props.contentContainerStyle}
+        refreshControl={
+          <AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+        ListEmptyComponent={
+          loading ? <LoadingState message={loadingMessage} /> : empty
+        }
+        renderItem={props.renderItem}
+      />
+    </>
+  );
+}
+
+/** Card tocavel do layout (gray-700, raio 10, padding 17). */
+export function CardPressable({
+  accessibilityLabel,
+  onPress,
+  children,
+}: Readonly<{
+  accessibilityLabel: string;
+  onPress: () => void;
+  children: ReactNode;
+}>) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [
+        sharedStyles.card,
+        pressed && sharedStyles.pressed,
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/**
+ * Estilos compartilhados das telas de lista (valores do layout):
+ * tela gray-800, lista com padding 24, card gray-700/borda gray-600/
+ * raio 10/padding 17 e textos de card/metadados.
+ */
+export const sharedStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.colors.gray800 },
+  screenWithGap: { flex: 1, backgroundColor: theme.colors.gray800, gap: 16 },
+  list: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 24, gap: 8 },
+  // Lista com FAB por cima: respiro embaixo para o ultimo card nao
+  // ficar escondido atras do botao flutuante.
+  listWithFab: {
+    flexGrow: 1,
+    paddingHorizontal: 24,
+    paddingBottom: 96,
+    gap: 8,
+  },
+  card: {
+    backgroundColor: theme.colors.gray700,
+    borderWidth: 1,
+    borderColor: theme.colors.gray600,
+    borderRadius: theme.radius.card,
+    padding: 17,
+    gap: 12,
+  },
+  cardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  cardTitle: {
+    flex: 1,
+    fontFamily: theme.fonts.textSemiBold,
+    fontSize: 16,
+    lineHeight: 24,
+    color: theme.colors.gray100,
+  },
+  cardTotal: {
+    fontFamily: theme.fonts.textMedium,
+    fontSize: 14,
+    lineHeight: 21,
+    color: theme.colors.gray200,
+  },
+  metaItem: { flexDirection: "row", alignItems: "center", gap: 8 },
+  metaText: {
+    fontFamily: theme.fonts.text,
+    fontSize: 14,
+    lineHeight: 21,
+    color: theme.colors.textMuted,
+  },
+  pressed: { opacity: 0.75 },
+});
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -445,6 +614,28 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.dangerLight,
     paddingHorizontal: 16,
     paddingVertical: 8,
+  },
+  fab: {
+    position: "absolute",
+    right: 24,
+    bottom: 24,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: theme.colors.greenBase,
+    borderWidth: 1,
+    borderColor: theme.colors.greenLight,
+    borderRadius: theme.radius.pill,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    minHeight: 48,
+  },
+  fabLabel: {
+    fontFamily: theme.fonts.textSemiBold,
+    fontSize: 16,
+    lineHeight: 24,
+    paddingHorizontal: 4,
+    color: theme.colors.gray800,
   },
   retryLabel: {
     fontFamily: theme.fonts.textSemiBold,

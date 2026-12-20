@@ -1,15 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import {
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-import { useFocusEffect } from "@react-navigation/native";
 
 import type { Expense } from "@/@types";
 import { ActivityFormSheet } from "@/components/ActivityFormSheet";
@@ -19,13 +10,17 @@ import { Icon } from "@/components/Icon";
 import {
   Avatar,
   Button,
+  CardPressable,
   EmptyState,
-  ErrorBanner,
+  Fab,
   IconCircleButton,
   LoadingState,
+  RefreshableList,
   StatusBadge,
+  sharedStyles,
 } from "@/components/ui";
 import { useApp } from "@/context/app.context";
+import { useFocusRefresh } from "@/hooks/useRefresh";
 import { theme } from "@/theme";
 import {
   expenseStatus,
@@ -46,10 +41,7 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
     visible: boolean;
     expense: Expense | null;
   }>({ visible: false, expense: null });
-  const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(
-    null,
-  );
-  const [refreshing, setRefreshing] = useState(false);
+  const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(null);
 
   const activity = activities.find((item) => item.id === activityId) ?? null;
   const activityExpenses = useMemo(
@@ -78,15 +70,15 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
   const totalCents = activity?.totalCents ?? 0;
 
   // Detalhe sempre do servidor ao abrir/voltar para a tela.
-  useFocusEffect(
-    useCallback(() => {
-      refreshActivity(activityId).catch(() => undefined);
-    }, [activityId, refreshActivity]),
+  const refreshDetail = useCallback(
+    () => refreshActivity(activityId),
+    [activityId, refreshActivity],
   );
+  useFocusRefresh(refreshDetail);
 
   if (!activity) {
     return (
-      <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
+      <View style={[sharedStyles.screen, { paddingTop: insets.top + 16 }]}>
         {loading ? (
           <LoadingState message="Carregando atividade..." />
         ) : (
@@ -99,7 +91,7 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
   }
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
+    <View style={[sharedStyles.screen, { paddingTop: insets.top + 16 }]}>
       <View style={styles.headerBlock}>
         <View style={styles.headerRow}>
           <View style={styles.titleBlock}>
@@ -108,7 +100,7 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
               accessibilityLabel="Voltar"
               hitSlop={14}
               onPress={onBack}
-              style={({ pressed }) => pressed && styles.pressed}
+              style={({ pressed }) => pressed && sharedStyles.pressed}
             >
               <Text style={styles.backLabel}>{"<- Voltar"}</Text>
             </Pressable>
@@ -116,8 +108,12 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
               <Text style={styles.title} numberOfLines={2}>
                 {activity.title}
               </Text>
-              <View style={styles.metaItem}>
-                <Icon name="calendar" size={16} color={theme.colors.gray300} />
+              <View style={sharedStyles.metaItem}>
+                <Icon
+                  name="calendar"
+                  size={16}
+                  color={theme.colors.gray300}
+                />
                 <Text style={styles.dateText}>
                   {formatDateShort(activity.date)}
                 </Text>
@@ -145,13 +141,13 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
                   />
                 ))}
               </View>
-              <Text style={styles.metaText}>
+              <Text style={sharedStyles.metaText}>
                 {plural(participants.length, "participante", "participantes")}
               </Text>
             </View>
             <View style={styles.totalBlock}>
               <Text style={styles.total}>{formatCurrency(totalCents)}</Text>
-              <Text style={styles.metaText}>Gastos totais</Text>
+              <Text style={sharedStyles.metaText}>Gastos totais</Text>
             </View>
           </View>
         ) : null}
@@ -162,63 +158,40 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
         <Text style={styles.sectionCount}>{activityExpenses.length}</Text>
       </View>
 
-      {loadError ? (
-        <ErrorBanner
-          message={loadError}
-          onRetry={() => void refresh().catch(() => undefined)}
-        />
-      ) : null}
-      <FlatList
+      <RefreshableList
         data={activityExpenses}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              refreshActivity(activityId)
-                .catch(() => undefined)
-                .finally(() => setRefreshing(false));
-            }}
-            tintColor={theme.colors.greenLight}
-            colors={[theme.colors.greenBase]}
-          />
-        }
-        ListEmptyComponent={
-          loading ? (
-            <LoadingState message="Carregando despesas..." />
-          ) : (
-            <EmptyState
-              icon="chart"
-              message={"Para começar a dividir,\nregistre uma despesa"}
-            >
-              <Button
-                title="Nova despesa"
-                icon="plus"
-                onPress={() => setExpenseForm({ visible: true, expense: null })}
-              />
-            </EmptyState>
-          )
+        contentContainerStyle={sharedStyles.listWithFab}
+        loadError={loadError}
+        onRetry={() => void refresh().catch(() => undefined)}
+        refresh={refreshDetail}
+        loading={loading}
+        loadingMessage="Carregando despesas..."
+        empty={
+          <EmptyState
+            icon="chart"
+            message={"Para começar a dividir,\nregistre uma despesa"}
+          >
+            <Button
+              title="Nova despesa"
+              icon="plus"
+              onPress={() => setExpenseForm({ visible: true, expense: null })}
+            />
+          </EmptyState>
         }
         renderItem={({ item }) => {
-          const perPerson = splitAmount(
-            item.amountCents,
-            item.shares.length,
-          )[0];
+          const perPerson = splitAmount(item.amountCents, item.shares.length)[0];
           return (
-            <Pressable
-              accessibilityRole="button"
+            <CardPressable
               accessibilityLabel={`Abrir despesa ${item.title}`}
               onPress={() => setSelectedExpenseId(item.id)}
-              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
             >
-              <View style={styles.cardTop}>
-                <Text style={styles.cardTitle} numberOfLines={1}>
+              <View style={[sharedStyles.cardTop, styles.cardTop]}>
+                <Text style={sharedStyles.cardTitle} numberOfLines={1}>
                   {item.title}
                 </Text>
                 <View style={styles.cardAmounts}>
-                  <Text style={styles.cardTotal}>
+                  <Text style={sharedStyles.cardTotal}>
                     {formatCurrency(item.amountCents)}
                   </Text>
                   <Text style={styles.perPersonText}>
@@ -239,21 +212,17 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
                 </View>
                 <StatusBadge status={expenseStatus(item)} />
               </View>
-            </Pressable>
+            </CardPressable>
           );
         }}
       />
 
       {activityExpenses.length > 0 ? (
-        <Pressable
-          accessibilityRole="button"
+        <Fab
+          label="Nova"
           accessibilityLabel="Nova despesa"
           onPress={() => setExpenseForm({ visible: true, expense: null })}
-          style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
-        >
-          <Icon name="plus" size={24} color={theme.colors.gray800} />
-          <Text style={styles.fabLabel}>Nova</Text>
-        </Pressable>
+        />
       ) : null}
 
       <ActivityFormSheet
@@ -281,7 +250,6 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.colors.gray800 },
   headerBlock: { paddingHorizontal: 24, gap: 20 },
   headerRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   titleBlock: { flex: 1, gap: 12 },
@@ -298,7 +266,6 @@ const styles = StyleSheet.create({
     lineHeight: 30,
     color: theme.colors.gray100,
   },
-  metaItem: { flexDirection: "row", alignItems: "center", gap: 8 },
   dateText: {
     fontFamily: theme.fonts.text,
     fontSize: 14,
@@ -313,12 +280,6 @@ const styles = StyleSheet.create({
   },
   summaryPeople: { gap: 2 },
   avatarStack: { flexDirection: "row" },
-  metaText: {
-    fontFamily: theme.fonts.text,
-    fontSize: 14,
-    lineHeight: 21,
-    color: theme.colors.textMuted,
-  },
   totalBlock: { alignItems: "flex-end" },
   total: {
     fontFamily: theme.fonts.textSemiBold,
@@ -346,40 +307,9 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: theme.colors.textMuted,
   },
-  list: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingBottom: 96,
-    gap: 8,
-  },
-  card: {
-    backgroundColor: theme.colors.gray700,
-    borderWidth: 1,
-    borderColor: theme.colors.gray600,
-    borderRadius: theme.radius.card,
-    padding: 17,
-    gap: 12,
-  },
-  cardTop: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  cardTitle: {
-    flex: 1,
-    fontFamily: theme.fonts.textSemiBold,
-    fontSize: 16,
-    lineHeight: 24,
-    color: theme.colors.gray100,
-  },
+  // Card de despesa alinha pelo topo (valor + "/ pessoa" a direita).
+  cardTop: { alignItems: "flex-start", gap: 8 },
   cardAmounts: { alignItems: "flex-end" },
-  cardTotal: {
-    fontFamily: theme.fonts.textMedium,
-    fontSize: 14,
-    lineHeight: 21,
-    color: theme.colors.gray200,
-  },
   perPersonText: {
     fontFamily: theme.fonts.text,
     fontSize: 12,
@@ -394,27 +324,4 @@ const styles = StyleSheet.create({
     borderTopColor: theme.colors.gray600,
     paddingTop: 13,
   },
-  fab: {
-    position: "absolute",
-    right: 24,
-    bottom: 24,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: theme.colors.greenBase,
-    borderWidth: 1,
-    borderColor: theme.colors.greenLight,
-    borderRadius: theme.radius.pill,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    minHeight: 48,
-  },
-  fabLabel: {
-    fontFamily: theme.fonts.textSemiBold,
-    fontSize: 16,
-    lineHeight: 24,
-    paddingHorizontal: 4,
-    color: theme.colors.gray800,
-  },
-  pressed: { opacity: 0.75 },
 });
