@@ -92,7 +92,11 @@ export function Activities({ onOpenActivity }: Readonly<Props>) {
             </View>
             <View style={styles.cardMeta}>
               <View style={styles.metaItem}>
-                <Icon name="calendar" size={16} color={theme.colors.textMuted} />
+                <Icon
+                  name="calendar"
+                  size={16}
+                  color={theme.colors.textMuted}
+                />
                 <Text style={styles.metaText}>
                   {formatDateShort(item.date)}
                 </Text>

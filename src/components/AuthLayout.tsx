@@ -41,10 +41,7 @@ export function AuthLayout({
         <Logo />
       </View>
       <View
-        style={[
-          styles.bottomSection,
-          { paddingBottom: 40 + insets.bottom },
-        ]}
+        style={[styles.bottomSection, { paddingBottom: 40 + insets.bottom }]}
       >
         <Text style={styles.title}>{title}</Text>
         {children}

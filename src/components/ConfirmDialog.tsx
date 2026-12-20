@@ -27,7 +27,12 @@ export function ConfirmDialog({
   error = null,
 }: Readonly<Props>) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onCancel}
+    >
       <View style={styles.backdrop}>
         <Pressable style={styles.backdropTouch} onPress={onCancel} />
         <View style={styles.card}>

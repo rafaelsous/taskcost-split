@@ -126,10 +126,9 @@ export function ExpenseDetailSheet({
             })}
           </View>
           <Text style={styles.hint}>
-            Use o interruptor para marcar cada participante como pago ou pendente.
-            {expense.payerName
-              ? ` Pagador: ${expense.payerName}.`
-              : ""}
+            Use o interruptor para marcar cada participante como pago ou
+            pendente.
+            {expense.payerName ? ` Pagador: ${expense.payerName}.` : ""}
           </Text>
           <ErrorText message={error} />
         </View>

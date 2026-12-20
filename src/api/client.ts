@@ -136,12 +136,17 @@ function friendlyStatusMessage(status: number): string {
   if (status === 400 || status === 422) {
     return "Alguns dados não foram aceitos. Confira o que foi preenchido e tente de novo.";
   }
-  if (status === 401) return "E-mail ou senha incorretos, ou sua sessão expirou. Entre novamente.";
+  if (status === 401)
+    return "E-mail ou senha incorretos, ou sua sessão expirou. Entre novamente.";
   if (status === 403) return "Você não tem permissao para fazer isso.";
-  if (status === 404) return "Não encontramos o que você procurava. Ele pode ter sido excluído.";
-  if (status === 409) return "Isso já existe ou entrou em conflito com um dado atual. Confira e tente de novo.";
-  if (status === 429) return "Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.";
-  if (status >= 500) return "O servidor teve um problema agora. Tente de novo em alguns instantes.";
+  if (status === 404)
+    return "Não encontramos o que você procurava. Ele pode ter sido excluído.";
+  if (status === 409)
+    return "Isso já existe ou entrou em conflito com um dado atual. Confira e tente de novo.";
+  if (status === 429)
+    return "Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.";
+  if (status >= 500)
+    return "O servidor teve um problema agora. Tente de novo em alguns instantes.";
   return "Algo não saiu como esperado. Tente de novo.";
 }
 
@@ -218,10 +223,7 @@ export async function apiRequest<T>(
     if (response.status === 401 && authenticated) unauthorizedHandler?.();
     const serverMessage = extractErrorMessage(parsed);
     // Status e caminho são detalhe interno: console, não tela.
-    console.warn(
-      `[api] HTTP ${response.status} em ${method} ${path}`,
-      parsed,
-    );
+    console.warn(`[api] HTTP ${response.status} em ${method} ${path}`, parsed);
     throw new ApiError(
       serverMessage ?? friendlyStatusMessage(response.status),
       response.status,

@@ -106,7 +106,9 @@ type InputProps = TextInputProps & { icon?: IconName; prefix?: string };
 export function Input({ icon, prefix, style, ...rest }: Readonly<InputProps>) {
   return (
     <View style={styles.inputBox}>
-      {icon ? <Icon name={icon} size={20} color={theme.colors.gray200} /> : null}
+      {icon ? (
+        <Icon name={icon} size={20} color={theme.colors.gray200} />
+      ) : null}
       {prefix ? <Text style={styles.inputPrefix}>{prefix}</Text> : null}
       <TextInput
         placeholderTextColor={theme.colors.textMuted}
@@ -207,12 +209,7 @@ export function StatusSwitch({
         pressed && styles.pressed,
       ]}
     >
-      <View
-        style={[
-          styles.statusOption,
-          !paid && styles.statusOptionPending,
-        ]}
-      >
+      <View style={[styles.statusOption, !paid && styles.statusOptionPending]}>
         <Text
           style={[
             styles.badgeText,

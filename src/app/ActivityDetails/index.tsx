@@ -46,7 +46,9 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
     visible: boolean;
     expense: Expense | null;
   }>({ visible: false, expense: null });
-  const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(null);
+  const [selectedExpenseId, setSelectedExpenseId] = useState<string | null>(
+    null,
+  );
   const [refreshing, setRefreshing] = useState(false);
 
   const activity = activities.find((item) => item.id === activityId) ?? null;
@@ -115,11 +117,7 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
                 {activity.title}
               </Text>
               <View style={styles.metaItem}>
-                <Icon
-                  name="calendar"
-                  size={16}
-                  color={theme.colors.gray300}
-                />
+                <Icon name="calendar" size={16} color={theme.colors.gray300} />
                 <Text style={styles.dateText}>
                   {formatDateShort(activity.date)}
                 </Text>
@@ -192,9 +190,9 @@ export function ActivityDetails({ activityId, onBack }: Readonly<Props>) {
             <LoadingState message="Carregando despesas..." />
           ) : (
             <EmptyState
-            icon="chart"
-            message={"Para começar a dividir,\nregistre uma despesa"}
-          >
+              icon="chart"
+              message={"Para começar a dividir,\nregistre uma despesa"}
+            >
               <Button
                 title="Nova despesa"
                 icon="plus"

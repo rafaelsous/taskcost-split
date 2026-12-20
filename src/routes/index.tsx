@@ -95,9 +95,7 @@ function MainTabs() {
         tabBarLabel: ({ focused }) => (
           <Text
             style={{
-              fontFamily: focused
-                ? theme.fonts.textMedium
-                : theme.fonts.text,
+              fontFamily: focused ? theme.fonts.textMedium : theme.fonts.text,
               fontSize: 14,
               lineHeight: 21,
               color: focused ? theme.colors.gray200 : theme.colors.textMuted,

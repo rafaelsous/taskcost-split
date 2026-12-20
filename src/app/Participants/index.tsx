@@ -1,11 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import {
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useFocusEffect } from "@react-navigation/native";
@@ -32,7 +26,10 @@ export function Participants() {
   const rows = useMemo(() => {
     const byId = new Map<
       string,
-      { participant: { id: string; name: string; email: string }; activityIds: Set<string> }
+      {
+        participant: { id: string; name: string; email: string };
+        activityIds: Set<string>;
+      }
     >();
     for (const activity of activities) {
       for (const participant of activity.participants) {

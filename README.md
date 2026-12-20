@@ -52,14 +52,14 @@ Contas da versão local antiga **não existem no servidor**: crie uma conta nova
 
 ## Scripts
 
-| Script | O que faz |
-| --- | --- |
-| `npm start` | Inicia o Metro/Expo |
-| `npm run android` | Build e instalação nativa no Android |
-| `npm run ios` | Build e instalação nativa no iOS |
-| `npm run web` | Roda no navegador |
-| `npm run typecheck` | Verifica os tipos (`tsc --noEmit`) |
-| `npm run lint:sonar` | Regras do SonarLint fora da IDE |
+| Script               | O que faz                            |
+| -------------------- | ------------------------------------ |
+| `npm start`          | Inicia o Metro/Expo                  |
+| `npm run android`    | Build e instalação nativa no Android |
+| `npm run ios`        | Build e instalação nativa no iOS     |
+| `npm run web`        | Roda no navegador                    |
+| `npm run typecheck`  | Verifica os tipos (`tsc --noEmit`)   |
+| `npm run lint:sonar` | Regras do SonarLint fora da IDE      |
 
 ## Estrutura
 

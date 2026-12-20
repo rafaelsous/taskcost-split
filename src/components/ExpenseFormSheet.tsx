@@ -74,7 +74,9 @@ export function ExpenseFormSheet({
         })),
       );
     } else {
-      setSelected(user ? [{ id: user.id, name: user.name, email: user.email }] : []);
+      setSelected(
+        user ? [{ id: user.id, name: user.name, email: user.email }] : [],
+      );
     }
     setSearch("");
     setError(null);
@@ -97,8 +99,7 @@ export function ExpenseFormSheet({
       .slice(0, 6);
   }, [users, selected, search]);
 
-  const onlyMeRegistered =
-    users !== null && users.length <= 1 && !expense;
+  const onlyMeRegistered = users !== null && users.length <= 1 && !expense;
 
   const amountCents = parseCurrencyInput(amount);
   const perPerson =
@@ -202,8 +203,8 @@ export function ExpenseFormSheet({
       {onlyMeRegistered ? (
         <Text style={styles.hint}>
           Só você tem conta na API por enquanto. Para dividir com outras
-          pessoas, elas precisam criar uma conta no app primeiro — aí
-          aparecem aqui para selecionar.
+          pessoas, elas precisam criar uma conta no app primeiro — aí aparecem
+          aqui para selecionar.
         </Text>
       ) : null}
 
@@ -225,8 +226,8 @@ export function ExpenseFormSheet({
 
       {users !== null && search.trim() !== "" && candidates.length === 0 ? (
         <Text style={styles.hint}>
-          Nenhum usuário cadastrado encontrado para essa busca. A pessoa
-          precisa criar uma conta no app para participar.
+          Nenhum usuário cadastrado encontrado para essa busca. A pessoa precisa
+          criar uma conta no app para participar.
         </Text>
       ) : null}
 

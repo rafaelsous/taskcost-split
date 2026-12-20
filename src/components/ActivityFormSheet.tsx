@@ -10,7 +10,6 @@ import { errorMessage } from "@/api/client";
 import { useApp } from "@/context/app.context";
 import { theme } from "@/theme";
 
-
 type Props = {
   visible: boolean;
   activity: Activity | null;
@@ -101,15 +100,15 @@ export function ActivityFormSheet({
         onClose={onClose}
       >
         <View style={styles.form}>
-        <Input
-          placeholder="Título"
-          value={title}
-          onChangeText={setTitle}
-          autoCapitalize="sentences"
-          returnKeyType="next"
-        />
-        <DateField value={date} onPress={() => setCalendarOpen(true)} />
-        <ErrorText message={error} />
+          <Input
+            placeholder="Título"
+            value={title}
+            onChangeText={setTitle}
+            autoCapitalize="sentences"
+            returnKeyType="next"
+          />
+          <DateField value={date} onPress={() => setCalendarOpen(true)} />
+          <ErrorText message={error} />
         </View>
         {activity ? (
           <View style={styles.actionsRow}>
@@ -119,10 +118,18 @@ export function ActivityFormSheet({
               label="Excluir atividade"
               onPress={() => setConfirmingDelete(true)}
             />
-            <Button title="Salvar" loading={saving} onPress={() => void handleSave()} />
+            <Button
+              title="Salvar"
+              loading={saving}
+              onPress={() => void handleSave()}
+            />
           </View>
         ) : (
-          <Button title="Salvar" loading={saving} onPress={() => void handleSave()} />
+          <Button
+            title="Salvar"
+            loading={saving}
+            onPress={() => void handleSave()}
+          />
         )}
       </BottomSheet>
 

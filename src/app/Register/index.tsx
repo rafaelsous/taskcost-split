@@ -22,7 +22,11 @@ export function Register({ onLogin }: Readonly<Props>) {
       return;
     }
     const emailParts = email.trim().split("@");
-    if (emailParts.length !== 2 || !emailParts[0] || !emailParts[1].includes(".")) {
+    if (
+      emailParts.length !== 2 ||
+      !emailParts[0] ||
+      !emailParts[1].includes(".")
+    ) {
       setError("Informe um e-mail válido.");
       return;
     }
@@ -80,7 +84,11 @@ export function Register({ onLogin }: Readonly<Props>) {
         <ErrorText message={error} />
       </View>
       <View style={styles.action}>
-        <Button title="Cadastrar" loading={submitting} onPress={() => void handleRegister()} />
+        <Button
+          title="Cadastrar"
+          loading={submitting}
+          onPress={() => void handleRegister()}
+        />
       </View>
     </AuthLayout>
   );

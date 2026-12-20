@@ -455,19 +455,16 @@ export function AppProvider({ children }: Readonly<{ children: ReactNode }>) {
     [],
   );
 
-  const participantName = useCallback(
-    (participantId: string): string => {
-      if (userRef.current?.id === participantId) return userRef.current.name;
-      for (const activity of activitiesRef.current) {
-        const found = activity.participants.find(
-          (item) => item.id === participantId,
-        );
-        if (found) return found.name;
-      }
-      return "Participante";
-    },
-    [],
-  );
+  const participantName = useCallback((participantId: string): string => {
+    if (userRef.current?.id === participantId) return userRef.current.name;
+    for (const activity of activitiesRef.current) {
+      const found = activity.participants.find(
+        (item) => item.id === participantId,
+      );
+      if (found) return found.name;
+    }
+    return "Participante";
+  }, []);
 
   const value = useMemo<AppContextValue>(
     () => ({

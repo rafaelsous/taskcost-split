@@ -61,7 +61,11 @@ export function Login({ onCreateAccount }: Readonly<Props>) {
         <ErrorText message={error} />
       </View>
       <View style={styles.action}>
-        <Button title="Entrar" loading={submitting} onPress={() => void handleLogin()} />
+        <Button
+          title="Entrar"
+          loading={submitting}
+          onPress={() => void handleLogin()}
+        />
       </View>
     </AuthLayout>
   );
