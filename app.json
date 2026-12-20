@@ -19,7 +19,9 @@
       "bundleIdentifier": "com.rafaelsousa.taskcostsplit",
       "supportsTablet": false
     },
-    "web": { "favicon": "./assets/favicon.png" },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
     "plugins": [
       "expo-font",
       "expo-status-bar",
@@ -36,7 +38,8 @@
           }
         }
       ],
-      "./plugins/with-cmake-version.js"
+      "./plugins/with-cmake-version.js",
+      "./plugins/with-cleartext-traffic.js"
     ]
   }
 }

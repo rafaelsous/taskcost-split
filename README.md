@@ -23,7 +23,7 @@ Ao criar uma despesa, você já entra como participante (pode se remover) e como
 - React Native 0.88 + Expo SDK 58 + TypeScript (strict)
 - React Navigation (abas inferiores + pilha nativa)
 - AsyncStorage só para a sessão (token + usuário)
-- Cliente HTTP próprio em `src/api/` (sem biblioteca): URL base adaptável, timeout, `Accept-Language: pt-BR` e mensagens de erro amigáveis (a do servidor quando houver, sem expor status/caminho na tela)
+- Cliente HTTP próprio em `src/api/` (sem biblioteca): URL base adaptável com sondagem de candidatos (host do Expo, 10.0.2.2 no emulador, localhost na web), timeout, `Accept-Language: pt-BR` e mensagens de erro amigáveis (a do servidor quando houver, sem expor status/caminho na tela)
 - Fontes Inter (Regular/Medium/SemiBold/Bold) e Sora (Regular/SemiBold/Bold) via `@expo-google-fonts`
 - Logo e ícones são os vetores reais do Figma, convertidos para `react-native-svg` (`src/components/Icon.tsx` e `Logo.tsx`)
 
@@ -40,13 +40,17 @@ Escaneie o QR code com o Expo Go. Splash e ícone personalizados só aparecem em
 
 ### URL da API: funciona onde você estiver executando
 
-O app descobre o endereço da API sozinho, nesta ordem:
+O app descobre o endereço da API sozinho. Se `EXPO_PUBLIC_API_URL` estiver definida no `.env` (veja `.env.example`; o sufixo `/api/v1` é opcional), ela manda e é a única usada. Sem ela, o app sonda os candidatos abaixo na primeira requisição (timeout curto; qualquer resposta da API conta) e guarda o primeiro que responder:
 
-1. **`EXPO_PUBLIC_API_URL`** do `.env`, se definida (veja `.env.example`; o sufixo `/api/v1` é opcional);
-2. **o host de onde o Expo está servindo o app** (o `hostUri` do Metro) na porta 8080 — no aparelho físico é o IP do PC na rede local, e é a mesma máquina onde o docker compose roda;
+1. **o host de onde o Expo está servindo o app** (o `hostUri` do Metro) na porta 8080 — no Expo Go em aparelho físico é o IP do PC na rede local, a mesma máquina onde o docker compose roda;
+2. **`10.0.2.2:8080` no Android** — é o PC visto de dentro do emulador, o caminho do **APK instalado no emulador** (sem Metro não há `hostUri` para derivar);
 3. `localhost:8080` (web na mesma máquina da API).
 
-Isso importa porque **`localhost` dentro do aparelho é o próprio aparelho**, não o seu PC — uma URL fixa em `localhost` nunca alcançaria a API no celular. Para o caminho automático funcionar: API no ar via docker compose na 8080, aparelho e PC na mesma rede Wi-Fi e firewall do Windows liberando a porta 8080 (e a do Metro). No emulador Android, se o host automático não resolver, defina `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` no `.env` (10.0.2.2 é o PC visto de dentro do emulador) e reinicie o Metro com `npx expo start -c`.
+Isso importa porque **`localhost` dentro do aparelho/emulador é ele próprio**, não o seu PC — uma URL fixa em `localhost` nunca alcançaria a API no Android. Para o caminho automático funcionar: API no ar via docker compose na 8080, aparelho e PC na mesma rede Wi-Fi e firewall do Windows liberando a porta 8080 (e a do Metro, no Expo Go).
+
+**APK em aparelho físico** é a exceção: sem Metro e fora do emulador, o app não tem como adivinhar o IP do PC. Defina `EXPO_PUBLIC_API_URL=http://<IP-do-PC-na-LAN>:8080` no `.env` **antes de gerar o APK** — variáveis `EXPO_PUBLIC_` são embutidas no build, mudar depois não altera um APK já gerado — com aparelho e PC na mesma Wi-Fi e o firewall liberando a 8080.
+
+Como a API local roda em HTTP (sem TLS), o plugin local `plugins/with-cleartext-traffic.js` declara `android:usesCleartextTraffic="true"` no manifest (a chave equivalente do `app.json` é ignorada pelo Expo SDK 58): sem isso o Android bloqueia o tráfego HTTP de um APK release mesmo com o endereço certo. É uma concessão para desenvolvimento local; em produção o certo é servir a API em HTTPS e remover esse plugin.
 
 Contas da versão local antiga **não existem no servidor**: crie uma conta nova na tela de cadastro. Os dados locais antigos são apagados na primeira abertura desta versão.
 
@@ -74,7 +78,7 @@ src/
   storage/      Sessão (token + usuário) no AsyncStorage
   theme/        Cores e fontes do style guide
   utils/        Formatação (moeda, data), divisão de valores e status
-plugins/        Plugin local que força o CMake 3.31.6 no build Android
+plugins/        Plugins locais: CMake 3.31.6 no build Android e cleartext HTTP para a API local
 assets/         Ícone, ícone adaptativo, favicon e splash
 ```
 
